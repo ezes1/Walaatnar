@@ -197,4 +197,53 @@ class InventoryDb(context: Context) :
         }
         writableDatabase.insertOrThrow("stock_out", null, v)
     }
+ fun addItem(
+        name: String,
+        category: String,
+        unit: String,
+        price: Double,
+        openingStock: Double,
+        reorder: Double
+    ): Boolean {
+        return try {
+            val values = ContentValues().apply {
+                put("name", name.trim())
+                put("category", category.trim())
+                put("unit", unit.trim())
+                put("default_price", price)
+                put("opening_stock", openingStock)
+                put("reorder_level", reorder)
+            }
+            writableDatabase.insertOrThrow("items", null, values)
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
+
+    fun updateItem(
+        id: Long,
+        name: String,
+        category: String,
+        unit: String,
+        price: Double,
+        reorder: Double
+    ): Boolean {
+        return try {
+            val values = ContentValues().apply {
+                put("name", name.trim())
+                put("category", category.trim())
+                put("unit", unit.trim())
+                put("default_price", price)
+                put("reorder_level", reorder)
+            }
+            writableDatabase.update(
+                "items",
+                values,
+                "id=?",
+                arrayOf(id.toString())
+            ) > 0
+        } catch (e: Exception) {
+            false
+        }
+    }   }
