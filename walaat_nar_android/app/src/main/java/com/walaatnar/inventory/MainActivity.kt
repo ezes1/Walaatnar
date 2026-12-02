@@ -150,13 +150,13 @@ class MainActivity : Activity() {
     }
 
     private fun addButton(
-        root: LinearLayout,
-        label: String,
-        action: () -> Unit,
-        color: Int = orange
-    ) {
-        root.addView(button(label, action, color), matchWrap())
-    }
+    root: LinearLayout,
+    label: String,
+    color: Int = orange,
+    action: () -> Unit
+) {
+    root.addView(button(label, action, color), matchWrap())
+}
 
     private fun scrollPage(root: LinearLayout) {
         val scroll = ScrollView(this)
@@ -275,16 +275,16 @@ class MainActivity : Activity() {
             showHome()
         }
 
-        addButton(root, "🎨  تخصيص ألوان التطبيق", {
-            toast("إعداد تخصيص الألوان سيُضاف في المرحلة القادمة")
-        }, navy)
+   addButton(root, "🎨  تخصيص ألوان التطبيق", navy) {
+    toast("إعداد تخصيص الألوان سيُضاف في المرحلة القادمة")
+}
 
-        addButton(root, "تسجيل الخروج", {
-            currentUser = ""
-            currentName = ""
-            currentRole = ""
-            showLogin()
-        }, muted)
+       addButton(root, "تسجيل الخروج", muted) {
+    currentUser = ""
+    currentName = ""
+    currentRole = ""
+    showLogin()
+}
 
         root.addView(
             text("ولعت نار • نظام إدارة المخزون", 12f, muted)
