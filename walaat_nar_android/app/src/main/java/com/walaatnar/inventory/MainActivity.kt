@@ -302,7 +302,11 @@ class MainActivity : Activity() {
         val root = page("الأصناف والمخزون")
         val search = field("ابحث باسم الصنف أو القسم")
         val list = vertical()
-
+if (currentRole == "مدير النظام") {
+    addButton(root, "➕ إضافة صنف جديد") {
+        showItemForm()
+    }
+}
         root.addView(search, matchWrap())
 
         fun fill(query: String = "") {
@@ -338,7 +342,11 @@ class MainActivity : Activity() {
                 box.addView(
                     text("حد إعادة الطلب: ${fmt.format(item.reorder)}", 12f, muted)
                 )
-
+if (currentRole == "مدير النظام") {
+    addButton(box, "✏️ تعديل الصنف", navy) {
+        showItemForm(item)
+    }
+}
                 if (low) {
                     box.addView(text("⚠ يحتاج إلى إعادة طلب", 12f, red, true))
                 }
