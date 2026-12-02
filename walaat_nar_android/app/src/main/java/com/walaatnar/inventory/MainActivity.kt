@@ -657,4 +657,144 @@ class MainActivity : Activity() {
         addButton(root, "إنشاء المستخدم") {
             val user = username.text.toString().trim()
             val name = fullName.text.toString().trim()
-            val pin = 
+            val pin = password.text.toString()
+
+            if (user.isBlank() || name.isBlank() || pin.length < 4) {
+                toast("أدخل جميع البيانات واجعل كلمة المرور 4 خانات على الأقل")
+            } else {
+                val selectedRole = roles[role.selectedItemPosition]
+
+                val created = access.addUser(
+                    user,
+                    name,
+                    pin,
+                    selectedRole
+                )
+
+                if (created) {
+                    access.setPermissions(
+                        user,
+                        true,
+                        selectedRole == "محاسب",
+                        selectedRole == "أمين مستودع",
+                        false
+                    )
+
+                    toast("تم إنشاء المستخدم بنجاح")
+                    showSettings()
+                } else {
+                    toast("تعذر إنشاء المستخدم. ربما اسم المستخدم مستخدم مسبقاً")
+                }
+            }
+        }
+
+        addButton(root, "رجوع") {
+            showSettings()
+        }
+
+        scrollPage(root)
+    }
+
+    private fun showUserPermissions() {
+        if (!access.hasPermission(currentUser, "can_manage_users")) {
+            toast("ليس لديك صلاحية إدارة المستخدمين")
+            return
+        }
+
+        val users = access.users().filter {
+            !it.startsWith("admin -")
+        }
+
+        if (users.isEmpty()) {
+            toast("لا يوجد مستخدمون آخرون")
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("اختر المستخدم")
+            .setItems(users.toTypedArray()) { _, which ->
+                val username = users[which].substringBefore(" -")
+
+                val permissions = arrayOf(
+                    "عرض المخزون",
+                    "إدارة المشتريات",
+                    "صرف المواد",
+                    "إدارة المستخدمين"
+                )
+
+                val columns = arrayOf(
+                    "can_view_inventory",
+                    "can_manage_purchases",
+                    "can_stock_out",
+                    "can_manage_users"
+                )
+
+                val checked = BooleanArray(columns.size) { index ->
+                    access.hasPermission(username, columns[index])
+                }
+
+                AlertDialog.Builder(this)
+                    .setTitle("صلاحيات: $username")
+                    .setMultiChoiceItems(
+                        permissions,
+                        checked
+                    ) { _, index, isChecked ->
+                        checked[index] = isChecked
+                    }
+                    .setPositiveButton("حفظ الصلاحيات") { _, _ ->
+                        access.setPermissions(
+                            username,
+                            checked[0],
+                            checked[1],
+                            checked[2],
+                            checked[3]
+                        )
+                        toast("تم حفظ الصلاحيات")
+                    }
+                    .setNegativeButton("إلغاء", null)
+                    .show()
+            }
+            .setNegativeButton("رجوع") { _, _ ->
+                showSettings()
+            }
+            .show()
+    }
+
+    private fun showManageUserStatus() {
+        if (!access.hasPermission(currentUser, "can_manage_users")) {
+            toast("ليس لديك صلاحية إدارة المستخدمين")
+            return
+        }
+
+        val users = access.users().filter {
+            !it.startsWith("admin -")
+        }
+
+        if (users.isEmpty()) {
+            toast("لا يوجد مستخدمون آخرون")
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("اختر المستخدم")
+            .setItems(users.toTypedArray()) { _, which ->
+                val username = users[which].substringBefore(" -")
+
+                AlertDialog.Builder(this)
+                    .setTitle("إدارة المستخدم: $username")
+                    .setMessage("هل تريد تفعيل المستخدم أم تعطيله؟")
+                    .setPositiveButton("تفعيل") { _, _ ->
+                        val result = access.setUserActive(username, true)
+                        toast(if (result) "تم تفعيل المستخدم" else "تعذر التفعيل")
+                    }
+                    .setNegativeButton("تعطيل") { _, _ ->
+                        val result = access.setUserActive(username, false)
+                        toast(if (result) "تم تعطيل المستخدم" else "تعذر التعطيل")
+                    }
+                    .setNeutralButton("إلغاء", null)
+                    .show()
+            }
+            .setNegativeButton("رجوع", null)
+            .show()
+    }
+}
