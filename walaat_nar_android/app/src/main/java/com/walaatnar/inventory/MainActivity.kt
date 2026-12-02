@@ -1,80 +1,499 @@
+
 package com.walaatnar.inventory
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import android.text.TextWatcher
+import android.text.Editable
 import java.text.DecimalFormat
 
 class MainActivity : Activity() {
+
     private lateinit var db: InventoryDb
     private var currentUser = ""
     private var currentName = ""
     private var currentRole = ""
-    private val fmt = DecimalFormat("#,##0.##")
-    private val navy = 0xFF172B4D.toInt(); private val orange = 0xFFE87524.toInt(); private val bg = 0xFFF4F6FA.toInt()
 
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); db=InventoryDb(this); showLogin() }
-    private fun base(): LinearLayout = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(22,22,22,22); setBackgroundColor(bg); layoutDirection=View.LAYOUT_DIRECTION_RTL }
-    private fun txt(s:String,size:Float=16f,bold:Boolean=false,color:Int=navy)=TextView(this).apply { text=s; textSize=size; setTextColor(color); if(bold) setTypeface(null,1); gravity=Gravity.RIGHT; setPadding(4,8,4,8) }
-    private fun btn(s:String, action:()->Unit)=Button(this).apply { text=s; isAllCaps=false; setTextColor(-1); setBackgroundColor(orange); setOnClickListener{action()} }
-    private fun field(hint:String, type:Int=InputType.TYPE_CLASS_TEXT)=EditText(this).apply { this.hint=hint; inputType=type; textSize=16f; setSingleLine(true); gravity=Gravity.RIGHT }
-    private fun page(title:String):LinearLayout { val root=base(); root.addView(txt("ولعت نار",14f,true,orange)); root.addView(txt(title,25f,true)); return root }
-    private fun showLogin() {
-        val root=page("تسجيل الدخول"); root.gravity=Gravity.CENTER
-        val user=field("اسم المستخدم"); val pin=field("الرقم السري",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD)
-        root.addView(user); root.addView(pin); root.addView(btn("دخول") { val r=db.login(user.text.toString().trim(),pin.text.toString()); if(r==null) toast("بيانات الدخول غير صحيحة") else { currentUser=user.text.toString().trim(); currentName=r.first; currentRole=r.second; showHome() } })
-        root.addView(txt("دخول تجريبي: admin / 1234",13f,false,0xFF667085.toInt())); setContentView(root)
+    private val navy = Color.rgb(25, 43, 70)
+    private val orange = Color.rgb(232, 112, 35)
+    private val background = Color.rgb(246, 247, 250)
+    private val muted = Color.rgb(105, 117, 135)
+    private val green = Color.rgb(22, 140, 95)
+    private val red = Color.rgb(190, 55, 55)
+    private val fmt = DecimalFormat("#,##0.##")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        db = InventoryDb(this)
+        showLogin()
     }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun rounded(color: Int, radius: Int = 16): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
+    }
+
+    private fun text(
+        value: String,
+        size: Float = 15f,
+        color: Int = navy,
+        bold: Boolean = false
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+            textDirection = View.TEXT_DIRECTION_RTL
+            setPadding(dp(3), dp(7), dp(3), dp(7))
+        }
+    }
+
+    private fun button(
+        value: String,
+        action: () -> Unit,
+        color: Int = orange
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            background = rounded(color, 13)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+    }
+
+    private fun field(
+        hintText: String,
+        type: Int = InputType.TYPE_CLASS_TEXT
+    ): EditText {
+        return EditText(this).apply {
+            hint = hintText
+            inputType = type
+            textSize = 15f
+            setSingleLine(true)
+            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+            textDirection = View.TEXT_DIRECTION_RTL
+            setTextColor(navy)
+            setHintTextColor(muted)
+            background = rounded(Color.WHITE, 12)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+        }
+    }
+
+    private fun vertical(): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+    }
+
+    private fun page(title: String): LinearLayout {
+        val root = vertical()
+        root.setPadding(dp(18), dp(16), dp(18), dp(18))
+        root.setBackgroundColor(background)
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(navy, 18)
+            setPadding(dp(18), dp(15), dp(18), dp(15))
+        }
+
+        header.addView(text("ولعت نار", 17f, orange, true))
+        header.addView(text(title, 23f, Color.WHITE, true))
+        root.addView(header, matchWrap())
+
+        return root
+    }
+
+    private fun matchWrap() =
+        LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(13) }
+
+    private fun card(title: String, value: String, color: Int = navy): LinearLayout {
+        val box = vertical().apply {
+            background = rounded(Color.WHITE, 16)
+            setPadding(dp(15), dp(10), dp(15), dp(10))
+            elevation = dp(2).toFloat()
+        }
+        box.addView(text(title, 13f, muted, true))
+        box.addView(text(value, 21f, color, true))
+        return box
+    }
+
+    private fun addButton(
+        root: LinearLayout,
+        label: String,
+        action: () -> Unit,
+        color: Int = orange
+    ) {
+        root.addView(button(label, action, color), matchWrap())
+    }
+
+    private fun scrollPage(root: LinearLayout) {
+        val scroll = ScrollView(this)
+        scroll.isFillViewport = true
+        scroll.addView(root)
+        setContentView(scroll)
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun showLogin() {
+        val root = page("مرحباً بك")
+        root.gravity = Gravity.CENTER
+
+        val panel = vertical().apply {
+            background = rounded(Color.WHITE, 18)
+            setPadding(dp(18), dp(20), dp(18), dp(20))
+        }
+
+        panel.addView(text("تسجيل الدخول", 21f, navy, true))
+        panel.addView(text("أدخل بيانات حسابك للمتابعة", 13f, muted))
+
+        val username = field("اسم المستخدم")
+        val pin = field(
+            "الرقم السري",
+            InputType.TYPE_CLASS_NUMBER or
+                InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        )
+
+        panel.addView(username, matchWrap())
+        panel.addView(pin, matchWrap())
+
+        panel.addView(button("دخول", {
+            val user = username.text.toString().trim()
+            val result = db.login(user, pin.text.toString())
+
+            if (result == null) {
+                toast("اسم المستخدم أو الرقم السري غير صحيح")
+            } else {
+                currentUser = user
+                currentName = result.first
+                currentRole = result.second
+                showHome()
+            }
+        }))
+
+        panel.addView(text("حساب المدير التجريبي: admin / 1234", 12f, muted))
+        root.addView(panel, matchWrap())
+
+        scrollPage(root)
+    }
+
     private fun showHome() {
-        val root=page("لوحة التحكم"); root.addView(txt("مرحباً، $currentName",16f)); root.addView(txt("الصلاحية: $currentRole",13f,false,0xFF667085.toInt()))
-        val items=db.items(); val low=items.count{it.stock<=it.reorder}
-        root.addView(txt("ملخص المستودع",18f,true)); root.addView(txt("عدد الأصناف: ${db.itemCount()}   |   أصناف تحتاج طلب: $low",17f,true))
-        root.addView(txt("إجمالي الكميات المتاحة: ${fmt.format(items.sumOf{it.stock})}",16f))
-        root.addView(btn("الأصناف والمخزون") { showInventory() })
-        if(currentRole=="مدير النظام" || currentRole=="محاسب") root.addView(btn("تسجيل مشتريات") { showPurchase() })
-        if(currentRole=="مدير النظام" || currentRole=="أمين مستودع") root.addView(btn("صرف مواد من المستودع") { showStockOut() })
-        root.addView(btn("تحديث البيانات المعروضة") { showHome() }); root.addView(btn("تسجيل الخروج") { showLogin() })
-        root.addView(txt("وضع العمل: محلي دون إنترنت • المزامنة السحابية تحتاج إعداد اتصال Supabase",12f,false,0xFF667085.toInt()))
+        val root = page("لوحة التحكم")
+
+        root.addView(
+            text("أهلاً وسهلاً، $currentName", 17f, navy, true)
+        )
+        root.addView(text("الصلاحية: $currentRole", 13f, muted))
+
+        val items = db.items()
+        val low = items.count { it.stock <= it.reorder }
+        val total = items.sumOf { it.stock }
+
+        val stats = GridLayout(this).apply {
+            columnCount = 2
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+
+        val statsData = listOf(
+            Triple("عدد الأصناف", db.itemCount().toString(), navy),
+            Triple("تحتاج طلب", low.toString(), red),
+            Triple("إجمالي الكميات", fmt.format(total), green),
+            Triple("الأصناف المسجلة", items.size.toString(), orange)
+        )
+
+        statsData.forEach { data ->
+            val box = card(data.first, data.second, data.third)
+            val params = GridLayout.LayoutParams().apply {
+                width = 0
+                height = GridLayout.LayoutParams.WRAP_CONTENT
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(dp(4), dp(4), dp(4), dp(4))
+            }
+            stats.addView(box, params)
+        }
+
+        root.addView(text("ملخص المستودع", 18f, navy, true))
+        root.addView(stats, matchWrap())
+
+        root.addView(text("إدارة العمليات", 18f, navy, true))
+
+        addButton(root, "📦  الأصناف والمخزون") {
+            showInventory()
+        }
+
+        if (currentRole == "مدير النظام" || currentRole == "محاسب") {
+            addButton(root, "🧾  تسجيل مشتريات") {
+                showPurchase()
+            }
+        }
+
+        if (currentRole == "مدير النظام" || currentRole == "أمين مستودع") {
+            addButton(root, "📤  صرف مواد من المستودع") {
+                showStockOut()
+            }
+        }
+
+        addButton(root, "🔄  تحديث لوحة التحكم") {
+            showHome()
+        }
+
+        addButton(root, "🎨  تخصيص ألوان التطبيق", {
+            toast("إعداد تخصيص الألوان سيُضاف في المرحلة القادمة")
+        }, navy)
+
+        addButton(root, "تسجيل الخروج", {
+            currentUser = ""
+            currentName = ""
+            currentRole = ""
+            showLogin()
+        }, muted)
+
+        root.addView(
+            text(
+                "ولعت نار • نظام إدارة المخزون",
+                12f,
+                muted
+            )
+        )
+
+        scrollPage(root)
+    }
+
+    private fun showInventory() {
+        val root = page("الأصناف والمخزون")
+        val search = field("ابحث باسم الصنف أو القسم")
+        val list = vertical()
+
+        root.addView(search, matchWrap())
+
+        fun fill(query: String = "") {
+            list.removeAllViews()
+
+            val filtered = db.items().filter {
+                it.name.contains(query, true) ||
+                    it.category.contains(query, true)
+            }
+
+            if (filtered.isEmpty()) {
+                list.addView(text("لا توجد أصناف مطابقة", 15f, muted))
+            }
+
+            filtered.forEach { item ->
+                val low = item.stock <= item.reorder
+                val box = vertical().apply {
+                    background = rounded(Color.WHITE, 15)
+                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                    elevation = dp(1).toFloat()
+                }
+
+                box.addView(text(item.name, 16f, navy, true))
+                box.addView(text("${item.category} • ${item.unit}", 12f, muted))
+                box.addView(
+                    text(
+                        "الرصيد: ${fmt.format(item.stock)}",
+                        16f,
+                        if (low) red else green,
+                        true
+                    )
+                )
+                box.addView(
+                    text(
+                        "حد إعادة الطلب: ${fmt.format(item.reorder)}",
+                        12f,
+                        muted
+                    )
+                )
+
+                if (low) {
+                    box.addView(text("⚠ يحتاج إلى إعادة طلب", 12f, red, true))
+                }
+
+                list.addView(box, matchWrap())
+            }
+        }
+
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                fill(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        fill()
+
+        val scroll = ScrollView(this)
+        scroll.addView(list)
+        root.addView(
+            scroll,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
+
+        addButton(root, "رجوع إلى لوحة التحكم") {
+            showHome()
+        }
+
         setContentView(root)
     }
-    private fun showInventory() {
-        val root=page("المخزون الحالي"); val search=field("ابحث عن صنف")
-        val list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        fun fill(q:String="") { list.removeAllViews(); db.items().filter{it.name.contains(q,true)||it.category.contains(q,true)}.forEach { item ->
-            val color=if(item.stock<=item.reorder) 0xFFB42318.toInt() else navy
-            list.addView(txt("${item.name}\n${item.category} • ${item.unit}\nالرصيد: ${fmt.format(item.stock)}  |  حد الطلب: ${fmt.format(item.reorder)}",15f,true,color))
-            val line=View(this).apply{setBackgroundColor(0xFFDDE2EA.toInt())}; list.addView(line,LinearLayout.LayoutParams(-1,1))
-        } }
-        search.addTextChangedListener(SimpleWatcher{fill(it)}); root.addView(search); fill()
-        root.addView(btn("رجوع") { showHome() }); val scroll=ScrollView(this); scroll.addView(list); root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f)); setContentView(root)
-    }
-    private fun itemPicker(callback:(Item)->Unit) {
-        val data=db.items(); AlertDialog.Builder(this).setTitle("اختر الصنف").setItems(data.map{it.name}.toTypedArray()){_,which->callback(data[which])}.show()
-    }
-    private fun showPurchase() {
-        var selected:Item?=null
-        val root=page("تسجيل فاتورة شراء"); val chooseText=txt("لم يتم اختيار صنف"); val choose=btn("اختيار الصنف") { itemPicker { selected=it; chooseText.text="الصنف: ${it.name}" } }
-         val qty=field("الكمية",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL); val price=field("سعر الوحدة قبل الضريبة",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL); val invoice=field("رقم الفاتورة"); val method=field("طريقة الدفع (نقداً / شبكة / آجل)")
-        root.addView(choose); root.addView(chooseText); root.addView(qty); root.addView(price); root.addView(invoice); root.addView(method)
-        root.addView(btn("حفظ المشتريات") { val q=qty.text.toString().toDoubleOrNull(); val p=price.text.toString().toDoubleOrNull(); if(selected==null||q==null||q<=0||p==null||p<0) toast("اختر الصنف وأدخل كمية وسعراً صحيحين") else { db.addPurchase(selected!!.id,q,p,null,method.text.toString().ifBlank{"غير محدد"},invoice.text.toString(),currentUser); toast("تم حفظ الشراء • الإجمالي شامل الضريبة: ${fmt.format(q*p*1.15)} ر.س"); showHome() } })
-        root.addView(btn("إلغاء") { showHome() }); setContentView(root)
-    }
-    private fun showStockOut() {
-        var selected:Item?=null
-        val root=page("صرف مواد من المستودع"); val chooseText=txt("لم يتم اختيار صنف"); root.addView(btn("اختيار الصنف") { itemPicker { selected=it; chooseText.text="الصنف: ${it.name} • الرصيد: ${fmt.format(it.stock)}" } }); root.addView(chooseText)
-        val qty=field("الكمية المصروفة",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL); val type=field("نوع الحركة (استهلاك / تالف / تحويل)"); val reason=field("المستلم أو سبب الصرف"); root.addView(qty); root.addView(type); root.addView(reason)
-        root.addView(btn("حفظ الصرف") { val q=qty.text.toString().toDoubleOrNull(); if(selected==null||q==null||q<=0) toast("اختر الصنف وأدخل كمية صحيحة") else if(q>selected!!.stock) toast("الكمية أكبر من الرصيد المتاح") else { db.addStockOut(selected!!.id,q,type.text.toString().ifBlank{"استهلاك"},reason.text.toString(),currentUser); toast("تم تسجيل الصرف"); showHome() } })
-        root.addView(btn("إلغاء") { showHome() }); setContentView(root)
-    }
-    private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_LONG).show()
-}
 
-private class SimpleWatcher(val changed:(String)->Unit): android.text.TextWatcher {
-    override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int) {}
-    override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) { changed(s?.toString().orEmpty()) }
-    override fun afterTextChanged(s:android.text.Editable?) {}
+    private fun itemPicker(callback: (Item) -> Unit) {
+        val data = db.items()
+
+        AlertDialog.Builder(this)
+            .setTitle("اختر الصنف")
+            .setItems(data.map { it.name }.toTypedArray()) { _, which ->
+                callback(data[which])
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun showPurchase() {
+        var selected: Item? = null
+
+        val root = page("تسجيل فاتورة شراء")
+        val selectedText = text("لم يتم اختيار صنف", 14f, muted)
+
+        addButton(root, "اختيار الصنف") {
+            itemPicker {
+                selected = it
+                selectedText.text = "الصنف المحدد: ${it.name}"
+            }
+        }
+
+        root.addView(selectedText, matchWrap())
+
+        val qty = field(
+            "الكمية",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        val price = field(
+            "سعر الوحدة قبل الضريبة",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        val invoice = field("رقم الفاتورة")
+        val method = field("طريقة الدفع: نقداً / شبكة / آجل")
+
+        root.addView(qty, matchWrap())
+        root.addView(price, matchWrap())
+        root.addView(invoice, matchWrap())
+        root.addView(method, matchWrap())
+
+        addButton(root, "حفظ المشتريات") {
+            val quantity = qty.text.toString().toDoubleOrNull()
+            val unitPrice = price.text.toString().toDoubleOrNull()
+
+            if (selected == null || quantity == null ||
+                quantity <= 0 || unitPrice == null || unitPrice < 0
+            ) {
+                toast("اختر الصنف وأدخل كمية وسعراً صحيحين")
+            } else {
+                db.addPurchase(
+                    selected!!.id,
+                    quantity,
+                    unitPrice,
+                    null,
+                    method.text.toString().ifBlank { "غير محدد" },
+                    invoice.text.toString(),
+                    currentUser
+                )
+
+                val total = quantity * unitPrice * 1.15
+                toast("تم حفظ المشتريات. الإجمالي مع ضريبة 15%: ${fmt.format(total)} ريال")
+                showHome()
+            }
+        }
+
+        addButton(root, "إلغاء والعودة") {
+            showHome()
+        }
+
+        scrollPage(root)
+    }
+
+    private fun showStockOut() {
+        var selected: Item? = null
+
+        val root = page("صرف مواد من المستودع")
+        val selectedText = text("لم يتم اختيار صنف", 14f, muted)
+
+        addButton(root, "اختيار الصنف") {
+            itemPicker {
+                selected = it
+                selectedText.text =
+                    "الصنف: ${it.name} • الرصيد: ${fmt.format(it.stock)}"
+            }
+        }
+
+        root.addView(selectedText, matchWrap())
+
+        val qty = field(
+            "الكمية المصروفة",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        val type = field("نوع الحركة: استهلاك / تالف / تحويل")
+        val reason = field("المستلم أو سبب الصرف")
+
+        root.addView(qty, matchWrap())
+        root.addView(type, matchWrap())
+        root.addView(reason, matchWrap())
+
+        addButton(root, "حفظ عملية الصرف") {
+            val quantity = qty.text.toString().toDoubleOrNull()
+
+            if (selected == null || quantity == null || quantity <= 0) {
+                toast("اختر الصنف وأدخل كمية صحيحة")
+            } else if (quantity > selected!!.stock) {
+                toast("الكمية المطلوبة أكبر من الرصيد المتاح")
+            } else {
+                db.addStockOut(
+                    selected!!.id,
+                    quantity,
+                    type.text.toString().ifBlank { "استهلاك" },
+                    reason.text.toString(),
+                    currentUser
+                )
+
+                toast("تم تسجيل عملية الصرف بنجاح")
+                showHome()
+            }
+        }
+
+        addButton(root, "إلغاء والعودة") {
+            showHome()
+        }
+
+        scrollPage(root)
+    }
 }
