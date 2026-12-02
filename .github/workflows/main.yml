@@ -32,15 +32,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Align Java target with Kotlin
+      - name: Force Android Java target to 21
         run: |
           GRADLE_FILE=$(find project -path "*/app/build.gradle.kts" | head -n 1)
           if [ -z "$GRADLE_FILE" ]; then
             echo "Could not find app/build.gradle.kts"
             exit 1
           fi
-          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_21/g' "$GRADLE_FILE"
-          echo "Java target aligned with Kotlin 21"
+          printf '\nandroid {\n    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_21\n        targetCompatibility = JavaVersion.VERSION_21\n    }\n}\n' >> "$GRADLE_FILE"
+          echo "Java compile target forced to 21"
+          tail -n 12 "$GRADLE_FILE"
 
       - name: Build APK
         run: |
@@ -59,3 +60,4 @@ jobs:
         with:
           name: Walaat-Nar-APK
           path: project/**/build/outputs/apk/debug/*.apk
+          
