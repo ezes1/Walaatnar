@@ -158,14 +158,6 @@ class MainActivity : Activity() {
         root.addView(button(label, action, color), matchWrap())
     }
 
-    private fun addButton(
-        root: LinearLayout,
-        label: String,
-        action: () -> Unit
-    ) {
-        addButton(root, label, action, orange)
-    }
-
     private fun scrollPage(root: LinearLayout) {
         val scroll = ScrollView(this)
         scroll.isFillViewport = true
@@ -658,8 +650,7 @@ class MainActivity : Activity() {
             val user = username.text.toString().trim()
             val name = fullName.text.toString().trim()
             val pin = password.text.toString()
-
-            if (user.isBlank() || name.isBlank() || pin.length < 4) {
+if (user.isBlank() || name.isBlank() || pin.length < 4) {
                 toast("أدخل جميع البيانات واجعل كلمة المرور 4 خانات على الأقل")
             } else {
                 val selectedRole = roles[role.selectedItemPosition]
