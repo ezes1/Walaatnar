@@ -1,4 +1,3 @@
-
 package com.walaatnar.inventory
 
 import android.app.Activity
@@ -18,6 +17,8 @@ import java.text.DecimalFormat
 class MainActivity : Activity() {
 
     private lateinit var db: InventoryDb
+    private lateinit var access: UserAccess
+
     private var currentUser = ""
     private var currentName = ""
     private var currentRole = ""
@@ -33,6 +34,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = InventoryDb(this)
+        access = UserAccess(this)
+        access.createPermissionsTable()
         showLogin()
     }
 
@@ -131,7 +134,11 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(13) }
 
-    private fun card(title: String, value: String, color: Int = navy): LinearLayout {
+    private fun card(
+        title: String,
+        value: String,
+        color: Int = navy
+    ): LinearLayout {
         val box = vertical().apply {
             background = rounded(Color.WHITE, 16)
             setPadding(dp(15), dp(10), dp(15), dp(10))
@@ -215,9 +222,7 @@ class MainActivity : Activity() {
     private fun showHome() {
         val root = page("لوحة التحكم")
 
-        root.addView(
-            text("أهلاً وسهلاً، $currentName", 17f, navy, true)
-        )
+        root.addView(text("أهلاً وسهلاً، $currentName", 17f, navy, true))
         root.addView(text("الصلاحية: $currentRole", 13f, muted))
 
         val items = db.items()
@@ -252,20 +257,26 @@ class MainActivity : Activity() {
 
         root.addView(text("إدارة العمليات", 18f, navy, true))
 
-        addButton(root, "📦  الأصناف والمخزون") {
-            showInventory()
+        if (access.hasPermission(currentUser, "can_view_inventory")) {
+            addButton(root, "📦  الأصناف والمخزون") {
+                showInventory()
+            }
         }
 
-        if (currentRole == "مدير النظام" || currentRole == "محاسب") {
+        if (access.hasPermission(currentUser, "can_manage_purchases")) {
             addButton(root, "🧾  تسجيل مشتريات") {
                 showPurchase()
             }
         }
 
-        if (currentRole == "مدير النظام" || currentRole == "أمين مستودع") {
+        if (access.hasPermission(currentUser, "can_stock_out")) {
             addButton(root, "📤  صرف مواد من المستودع") {
                 showStockOut()
             }
+        }
+
+        addButton(root, "⚙️  الإعدادات") {
+            showSettings()
         }
 
         addButton(root, "🔄  تحديث لوحة التحكم") {
@@ -284,17 +295,18 @@ class MainActivity : Activity() {
         }, muted)
 
         root.addView(
-            text(
-                "ولعت نار • نظام إدارة المخزون",
-                12f,
-                muted
-            )
+            text("ولعت نار • نظام إدارة المخزون", 12f, muted)
         )
 
         scrollPage(root)
     }
 
     private fun showInventory() {
+        if (!access.hasPermission(currentUser, "can_view_inventory")) {
+            toast("ليس لديك صلاحية عرض المخزون")
+            return
+        }
+
         val root = page("الأصناف والمخزون")
         val search = field("ابحث باسم الصنف أو القسم")
         val list = vertical()
@@ -332,11 +344,7 @@ class MainActivity : Activity() {
                     )
                 )
                 box.addView(
-                    text(
-                        "حد إعادة الطلب: ${fmt.format(item.reorder)}",
-                        12f,
-                        muted
-                    )
+                    text("حد إعادة الطلب: ${fmt.format(item.reorder)}", 12f, muted)
                 )
 
                 if (low) {
@@ -348,10 +356,22 @@ class MainActivity : Activity() {
         }
 
         search.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            override fun beforeTextChanged(
+                s: CharSequence?,
+                start: Int,
+                count: Int,
+                after: Int
+            ) {}
+
+            override fun onTextChanged(
+                s: CharSequence?,
+                start: Int,
+                before: Int,
+                count: Int
+            ) {
                 fill(s?.toString().orEmpty())
             }
+
             override fun afterTextChanged(s: Editable?) {}
         })
 
@@ -388,6 +408,11 @@ class MainActivity : Activity() {
     }
 
     private fun showPurchase() {
+        if (!access.hasPermission(currentUser, "can_manage_purchases")) {
+            toast("ليس لديك صلاحية تسجيل المشتريات")
+            return
+        }
+
         var selected: Item? = null
 
         val root = page("تسجيل فاتورة شراء")
@@ -451,6 +476,11 @@ class MainActivity : Activity() {
     }
 
     private fun showStockOut() {
+        if (!access.hasPermission(currentUser, "can_stock_out")) {
+            toast("ليس لديك صلاحية صرف المواد")
+            return
+        }
+
         var selected: Item? = null
 
         val root = page("صرف مواد من المستودع")
@@ -504,4 +534,127 @@ class MainActivity : Activity() {
 
         scrollPage(root)
     }
-}
+
+    private fun showSettings() {
+        val root = page("الإعدادات")
+
+        root.addView(text("إعدادات الحساب وإدارة المستخدمين", 16f, muted))
+
+        addButton(root, "🔐 تغيير كلمة المرور") {
+            showChangePassword()
+        }
+
+        if (access.hasPermission(currentUser, "can_manage_users")) {
+            addButton(root, "👤 إضافة مستخدم جديد") {
+                showAddUser()
+            }
+
+            addButton(root, "🛡️ إدارة صلاحيات المستخدمين") {
+                showUserPermissions()
+            }
+
+            addButton(root, "📋 قائمة المستخدمين") {
+                val users = access.users()
+                AlertDialog.Builder(this)
+                    .setTitle("المستخدمون")
+                    .setItems(users.toTypedArray(), null)
+                    .setPositiveButton("إغلاق", null)
+                    .show()
+            }
+
+            addButton(root, "تفعيل أو تعطيل مستخدم") {
+                showManageUserStatus()
+            }
+        }
+
+        addButton(root, "رجوع إلى لوحة التحكم") {
+            showHome()
+        }
+
+        scrollPage(root)
+    }
+
+    private fun showChangePassword() {
+        val root = page("تغيير كلمة المرور")
+
+        val oldPassword = field(
+            "كلمة المرور الحالية",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        )
+        val newPassword = field(
+            "كلمة المرور الجديدة",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        )
+        val confirmPassword = field(
+            "تأكيد كلمة المرور الجديدة",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        )
+
+        root.addView(oldPassword, matchWrap())
+        root.addView(newPassword, matchWrap())
+        root.addView(confirmPassword, matchWrap())
+
+        addButton(root, "حفظ كلمة المرور") {
+            val old = oldPassword.text.toString()
+            val new = newPassword.text.toString()
+
+            if (new.length < 4) {
+                toast("كلمة المرور يجب ألا تقل عن 4 خانات")
+            } else if (new != confirmPassword.text.toString()) {
+                toast("تأكيد كلمة المرور غير مطابق")
+            } else {
+                val changed = access.changePassword(
+                    currentUser,
+                    old,
+                    new
+                )
+
+                if (changed) {
+                    toast("تم تغيير كلمة المرور بنجاح")
+                    showSettings()
+                } else {
+                    toast("كلمة المرور الحالية غير صحيحة")
+                }
+            }
+        }
+
+        addButton(root, "رجوع") {
+            showSettings()
+        }
+
+        scrollPage(root)
+    }
+
+    private fun showAddUser() {
+        if (!access.hasPermission(currentUser, "can_manage_users")) {
+            toast("ليس لديك صلاحية إدارة المستخدمين")
+            return
+        }
+
+        val root = page("إضافة مستخدم جديد")
+
+        val username = field("اسم المستخدم باللغة الإنجليزية")
+        val fullName = field("الاسم الكامل")
+        val password = field(
+            "كلمة المرور",
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        )
+
+        val role = Spinner(this)
+        val roles = listOf("محاسب", "أمين مستودع")
+        role.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            roles
+        )
+
+        root.addView(username, matchWrap())
+        root.addView(fullName, matchWrap())
+        root.addView(password, matchWrap())
+        root.addView(text("الدور الوظيفي", 14f, navy, true))
+        root.addView(role, matchWrap())
+
+        addButton(root, "إنشاء المستخدم") {
+            val user = username.text.toString().trim()
+            val name = fullName.text.toString().trim()
+            val pin = 
