@@ -386,7 +386,100 @@ class MainActivity : Activity() {
 
         setContentView(root)
     }
+private fun showItemForm(item: Item? = null) {
+    val root = page(if (item == null) "إضافة صنف جديد" else "تعديل الصنف")
 
+    val name = field("اسم الصنف")
+    val category = field("القسم")
+    val unit = field("الوحدة: حبة / كيلو / كرتون")
+    val price = field(
+        "سعر الوحدة",
+        InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+    )
+    val openingStock = field(
+        "الرصيد الافتتاحي للصنف الجديد",
+        InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+    )
+    val reorder = field(
+        "حد إعادة الطلب",
+        InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+    )
+
+    if (item != null) {
+        name.setText(item.name)
+        category.setText(item.category)
+        unit.setText(item.unit)
+        price.setText(item.price.toString())
+        reorder.setText(item.reorder.toString())
+        openingStock.hint = "الرصيد الحالي: ${fmt.format(item.stock)}"
+    }
+
+    root.addView(name, matchWrap())
+    root.addView(category, matchWrap())
+    root.addView(unit, matchWrap())
+    root.addView(price, matchWrap())
+
+    if (item == null) {
+        root.addView(openingStock, matchWrap())
+    } else {
+        root.addView(
+            text("الرصيد الحالي: ${fmt.format(item.stock)} (لن يتغير)", 13f, muted)
+        )
+    }
+
+    root.addView(reorder, matchWrap())
+
+    addButton(root, "حفظ الصنف") {
+        val itemName = name.text.toString().trim()
+        val itemCategory = category.text.toString().trim()
+        val itemUnit = unit.text.toString().trim()
+        val itemPrice = price.text.toString().toDoubleOrNull()
+        val itemReorder = reorder.text.toString().toDoubleOrNull()
+        val itemOpening = openingStock.text.toString().toDoubleOrNull() ?: 0.0
+
+        if (itemName.isBlank() || itemCategory.isBlank() ||
+            itemUnit.isBlank() || itemPrice == null ||
+            itemPrice < 0 || itemReorder == null ||
+            itemReorder < 0 || itemOpening < 0
+        ) {
+            toast("أكمل البيانات وأدخل أرقاماً صحيحة")
+            return@addButton
+        }
+
+        val saved = if (item == null) {
+            db.addItem(
+                itemName,
+                itemCategory,
+                itemUnit,
+                itemPrice,
+                itemOpening,
+                itemReorder
+            )
+        } else {
+            db.updateItem(
+                item.id,
+                itemName,
+                itemCategory,
+                itemUnit,
+                itemPrice,
+                itemReorder
+            )
+        }
+
+        if (saved) {
+            toast(if (item == null) "تمت إضافة الصنف" else "تم تعديل الصنف")
+            showInventory()
+        } else {
+            toast("تعذر الحفظ. تأكد من عدم تكرار اسم الصنف")
+        }
+    }
+
+    addButton(root, "إلغاء والعودة") {
+        showInventory()
+    }
+
+    scrollPage(root)
+}
     private fun itemPicker(callback: (Item) -> Unit) {
         val data = db.items()
 
