@@ -283,8 +283,9 @@ private fun card(
         }
 
         root.addView(text("ملخص المستودع", 18f, navy, true))
-        root.addView(stats, matchWrap())        root.addView(text("⚠️ أصناف تحتاج إلى طلب", 18f, red, true))
+                root.addView(stats, matchWrap())
 
+        root.addView(text("⚠️ أصناف تحتاج إلى طلب", 18f, red, true))
         val lowItems = items.filter { it.stock <= it.reorder }.take(5)
 
         val lowBox = vertical().apply {
