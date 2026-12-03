@@ -159,8 +159,6 @@ private fun page(title: String): LinearLayout {
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(13) }
 
-    private fun card(
-    
 private fun card(
     title: String,
     value: String,
