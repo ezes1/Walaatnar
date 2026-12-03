@@ -160,19 +160,34 @@ private fun page(title: String): LinearLayout {
         ).apply { bottomMargin = dp(13) }
 
     private fun card(
-        title: String,
-        value: String,
-        color: Int = navy
-    ): LinearLayout {
-        val box = vertical().apply {
-            background = rounded(Color.WHITE, 16)
-            setPadding(dp(15), dp(10), dp(15), dp(10))
-            elevation = dp(2).toFloat()
-        }
-        box.addView(text(title, 13f, muted, true))
-        box.addView(text(value, 21f, color, true))
-        return box
+    
+private fun card(
+    title: String,
+    value: String,
+    color: Int = navy
+): LinearLayout {
+    val box = vertical().apply {
+        background = rounded(Color.WHITE, 18)
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        elevation = dp(3).toFloat()
     }
+
+    val accent = View(this).apply {
+        background = rounded(color, 4)
+    }
+
+    box.addView(
+        accent,
+        LinearLayout.LayoutParams(dp(38), dp(4))
+    )
+
+    box.addView(text(title, 13f, muted, true))
+    box.addView(text(value, 25f, color, true))
+
+    return box
+}
+
+
 
     private fun addButton(
     root: LinearLayout,
