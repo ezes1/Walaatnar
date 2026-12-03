@@ -283,7 +283,31 @@ private fun card(
         }
 
         root.addView(text("ملخص المستودع", 18f, navy, true))
-        root.addView(stats, matchWrap())
+        root.addView(stats, matchWrap())        root.addView(text("⚠️ أصناف تحتاج إلى طلب", 18f, red, true))
+
+        val lowItems = items.filter { it.stock <= it.reorder }.take(5)
+
+        val lowBox = vertical().apply {
+            background = rounded(Color.WHITE, 16)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            elevation = dp(2).toFloat()
+        }
+
+        if (lowItems.isEmpty()) {
+            lowBox.addView(text("لا توجد أصناف تحتاج إلى طلب", 14f, green))
+        } else {
+            lowItems.forEach { item ->
+                lowBox.addView(
+                    text(
+                        "${item.name}  •  المتبقي: ${fmt.format(item.stock)} ${item.unit}",
+                        14f,
+                        red
+                    )
+                )
+            }
+        }
+
+        root.addView(lowBox, matchWrap())
 
         root.addView(text("إدارة العمليات", 18f, navy, true))
 
