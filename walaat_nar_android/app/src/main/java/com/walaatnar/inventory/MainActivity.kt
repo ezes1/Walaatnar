@@ -110,23 +110,48 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun page(title: String): LinearLayout {
-        val root = vertical()
-        root.setPadding(dp(18), dp(16), dp(18), dp(18))
-        root.setBackgroundColor(background)
+    
+private fun page(title: String): LinearLayout {
+    val root = vertical()
+    root.setPadding(dp(18), dp(18), dp(18), dp(20))
+    root.setBackgroundColor(background)
 
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(navy, 18)
-            setPadding(dp(18), dp(15), dp(18), dp(15))
-        }
-
-        header.addView(text("ولعت نار", 17f, orange, true))
-        header.addView(text(title, 23f, Color.WHITE, true))
-        root.addView(header, matchWrap())
-
-        return root
+    val header = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(navy, Color.rgb(39, 65, 99))
+        ).apply { cornerRadius = dp(22).toFloat() }
+        setPadding(dp(20), dp(20), dp(20), dp(20))
+        elevation = dp(4).toFloat()
     }
+
+    val brandRow = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+
+    val brand = text("ولعت نار", 18f, Color.WHITE, true)
+
+    val badge = text("إدارة المخزون", 11f, orange, true).apply {
+        gravity = Gravity.CENTER
+        background = rounded(Color.WHITE, 10)
+        setPadding(dp(10), dp(5), dp(10), dp(5))
+    }
+
+    brandRow.addView(brand, LinearLayout.LayoutParams(0, dp(34), 1f))
+    brandRow.addView(badge, LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)
+    ))
+
+    header.addView(brandRow)
+    header.addView(text(title, 25f, Color.WHITE, true))
+    header.addView(text("نظام متابعة الأصناف وحركة المستودع", 12f, Color.rgb(218, 226, 237)))
+
+    root.addView(header, matchWrap())
+    return root
+}
+
 
     private fun matchWrap() =
         LinearLayout.LayoutParams(
